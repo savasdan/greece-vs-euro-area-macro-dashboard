@@ -1,0 +1,32 @@
+{
+  "name": "ECB Macro",
+  "dataColors": [
+    "#0D5EAF",
+    "#F2A900",
+    "#8A939E",
+    "#B8BEC6",
+    "#5B8DCB",
+    "#D9534F"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#252B33",
+  "tableAccent": "#0D5EAF",
+  "textClasses": {
+    "label": {
+      "fontFace": "Segoe UI",
+      "color": "#252B33"
+    },
+    "title": {
+      "fontFace": "Segoe UI",
+      "color": "#252B33"
+    },
+    "callout": {
+      "fontFace": "Segoe UI",
+      "color": "#252B33"
+    },
+    "header": {
+      "fontFace": "Segoe UI",
+      "color": "#252B33"
+    }
+  }
+}

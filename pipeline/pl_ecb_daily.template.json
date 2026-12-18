@@ -1,0 +1,106 @@
+{
+  "properties": {
+    "description": "Daily ECB load: Bronze (nb_01) -> Silver + SQL endpoint refresh (nb_02) -> Gold (gold.usp_load_gold). Step 4, not in this template: the built-in Semantic model refresh activity on sm_ecb_macro, after Gold load. Add it in the UI, because it uses a UI-created Power BI connection.",
+    "parameters": {
+      "full_load": {
+        "type": "bool",
+        "defaultValue": false
+      },
+      "only_series_ids": {
+        "type": "string",
+        "defaultValue": ""
+      }
+    },
+    "activities": [
+      {
+        "name": "Bronze ingest",
+        "type": "TridentNotebook",
+        "dependsOn": [],
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 120,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "{{NB01_ID}}",
+          "workspaceId": "{{WS_ID}}",
+          "parameters": {
+            "full_load": {
+              "value": {
+                "value": "@pipeline().parameters.full_load",
+                "type": "Expression"
+              },
+              "type": "bool"
+            },
+            "only_series_ids": {
+              "value": {
+                "value": "@pipeline().parameters.only_series_ids",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "name": "Silver transform and endpoint refresh",
+        "type": "TridentNotebook",
+        "dependsOn": [
+          {
+            "activity": "Bronze ingest",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.02:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "notebookId": "{{NB02_ID}}",
+          "workspaceId": "{{WS_ID}}"
+        }
+      },
+      {
+        "name": "Gold load",
+        "type": "SqlServerStoredProcedure",
+        "dependsOn": [
+          {
+            "activity": "Silver transform and endpoint refresh",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "linkedService": {
+          "name": "wh_gold",
+          "properties": {
+            "annotations": [],
+            "type": "DataWarehouse",
+            "typeProperties": {
+              "endpoint": "{{WH_SQL_ENDPOINT}}",
+              "artifactId": "{{WH_ID}}",
+              "workspaceId": "{{WS_ID}}"
+            }
+          }
+        },
+        "typeProperties": {
+          "storedProcedureName": "[gold].[usp_load_gold]"
+        }
+      }
+    ]
+  }
+}

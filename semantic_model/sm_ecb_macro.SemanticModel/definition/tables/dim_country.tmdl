@@ -1,0 +1,43 @@
+table dim_country
+
+	column 'country_code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country_code
+
+	column 'country_name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country_name
+		sortByColumn: 'sort_order'
+
+	column 'is_euro_area'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_euro_area
+
+	column 'euro_adoption_year'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: euro_adoption_year
+
+	/// EA, EU and other aggregates: never sum or average them with countries
+	column 'is_aggregate'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_aggregate
+
+	column 'sort_order'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: sort_order
+
+	partition dim_country = entity
+		mode: directLake
+		source
+			entityName: dim_country
+			schemaName: gold
+			expressionSource: DatabaseQuery
+

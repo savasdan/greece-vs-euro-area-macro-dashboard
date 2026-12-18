@@ -1,0 +1,16 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "overview_tile2",
+  "position": {
+    "x": 272.8,
+    "y": 92,
+    "z": 501,
+    "width": 236.8,
+    "height": 236,
+    "tabOrder": 501
+  },
+  "visualGroup": {
+    "displayName": "Unemployment (%)",
+    "groupMode": "ScaleMode"
+  }
+}

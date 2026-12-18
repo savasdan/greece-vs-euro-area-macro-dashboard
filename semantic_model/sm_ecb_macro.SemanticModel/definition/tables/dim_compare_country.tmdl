@@ -1,0 +1,47 @@
+table dim_compare_country
+
+	/// Country picked in the comparison slicer; euro area when nothing or several are picked.
+	measure 'Compare Country Code' = SELECTEDVALUE(dim_compare_country[country_code], "EA")
+		displayFolder: Compare
+	measure 'Compare Country Name' = LOOKUPVALUE(dim_country[country_name], dim_country[country_code], [Compare Country Code])
+		displayFolder: Compare
+	/// Chart subtitle. Says so when the comparison country has no data for the indicator of the visual.
+	measure 'Compare Label' =
+			VAR noData = ISBLANK([Latest Monthly Value Compare]) && ISBLANK([Latest Quarterly Value Compare]) && ISBLANK([Latest Annual Value Compare])
+			RETURN "Comparison country: " & [Compare Country Name] & IF(noData, " (no data for this indicator)")
+		displayFolder: Compare
+
+	/// Chart titles that name the selected country.
+	measure 'Inflation Gap Title' = "Inflation gap: Greece minus " & [Compare Country Name] & " (pp)"
+		displayFolder: Compare
+	measure 'Unemployment Gap Title' = "Unemployment gap: Greece minus " & [Compare Country Name] & " (pp)"
+		displayFolder: Compare
+
+	column 'country_code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country_code
+
+	column 'country_name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country_name
+		sortByColumn: 'sort_order'
+
+	column 'is_aggregate'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_aggregate
+
+	column 'sort_order'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: sort_order
+
+	partition dim_compare_country = entity
+		mode: directLake
+		source
+			entityName: dim_compare_country
+			schemaName: gold
+			expressionSource: DatabaseQuery

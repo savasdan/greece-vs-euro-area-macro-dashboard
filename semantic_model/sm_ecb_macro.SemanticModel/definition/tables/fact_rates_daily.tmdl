@@ -1,0 +1,120 @@
+table fact_rates_daily
+
+	measure 'Daily Value' = AVERAGE(fact_rates_daily[value])
+		displayFolder: Daily
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Daily Value GR' = CALCULATE([Daily Value], dim_country[country_code] = "GR")
+		displayFolder: Daily
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Daily Value EA' = CALCULATE([Daily Value], dim_country[country_code] = "EA")
+		displayFolder: Daily
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Daily GR vs EA' =
+			VAR gr = [Daily Value GR]
+			VAR ea = [Daily Value EA]
+			RETURN IF(NOT ISBLANK(gr) && NOT ISBLANK(ea), gr - ea)
+		displayFolder: Daily
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Latest Daily Period' =
+			VAR d = CALCULATE(MAX(fact_rates_daily[date]))
+			RETURN IF(NOT ISBLANK(d), FORMAT(d, "d mmm yyyy"))
+		displayFolder: Daily\Latest
+	measure 'Latest Daily Value' =
+			VAR d = CALCULATE(MAX(fact_rates_daily[date]))
+			RETURN CALCULATE([Daily Value], REMOVEFILTERS(dim_date), fact_rates_daily[date] = d)
+		displayFolder: Daily\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Daily Value GR' = CALCULATE([Latest Daily Value], dim_country[country_code] = "GR")
+		displayFolder: Daily\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Daily Value EA' = CALCULATE([Latest Daily Value], dim_country[country_code] = "EA")
+		displayFolder: Daily\Latest
+
+		formatStringDefinition = [Value Format]
+
+
+	/// Latest reference rate, whatever the Period filter is.
+	measure 'FX Latest' =
+			VAR d = CALCULATE(MAX(fact_rates_daily[date]), REMOVEFILTERS(dim_date))
+			RETURN CALCULATE([Daily Value], REMOVEFILTERS(dim_date), fact_rates_daily[date] = d)
+		displayFolder: Daily\FX
+
+		formatStringDefinition = IF(SELECTEDVALUE(dim_indicator[sub_item]) = "JPY", "#,0.00", "#,0.0000")
+
+	/// Change of the euro against the currency over 1 month, in %. Positive = stronger euro. Ignores the Period filter.
+	measure 'FX Change 1M' =
+			VAR d = CALCULATE(MAX(fact_rates_daily[date]), REMOVEFILTERS(dim_date))
+			VAR p = CALCULATE(MAX(fact_rates_daily[date]), REMOVEFILTERS(dim_date), fact_rates_daily[date] <= EDATE(d, -1))
+			VAR old = CALCULATE([Daily Value], REMOVEFILTERS(dim_date), fact_rates_daily[date] = p)
+			RETURN IF(NOT ISBLANK(old), DIVIDE([FX Latest] - old, old) * 100)
+		formatString: +0.0\%;-0.0\%;0.0\%
+		displayFolder: Daily\FX
+
+	measure 'FX Change 1M Color' = IF([FX Change 1M] >= 0, "#2E7D4F", "#B3423A")
+		isHidden
+		displayFolder: Daily\FX
+
+	/// Change of the euro against the currency over 12 months, in %. Positive = stronger euro. Ignores the Period filter.
+	measure 'FX Change 12M' =
+			VAR d = CALCULATE(MAX(fact_rates_daily[date]), REMOVEFILTERS(dim_date))
+			VAR p = CALCULATE(MAX(fact_rates_daily[date]), REMOVEFILTERS(dim_date), fact_rates_daily[date] <= EDATE(d, -12))
+			VAR old = CALCULATE([Daily Value], REMOVEFILTERS(dim_date), fact_rates_daily[date] = p)
+			RETURN IF(NOT ISBLANK(old), DIVIDE([FX Latest] - old, old) * 100)
+		formatString: +0.0\%;-0.0\%;0.0\%
+		displayFolder: Daily\FX
+
+	measure 'FX Change 12M Color' = IF([FX Change 12M] >= 0, "#2E7D4F", "#B3423A")
+		isHidden
+		displayFolder: Daily\FX
+
+	column 'date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: date
+
+	column 'date_key'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column 'country_code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: country_code
+
+	column 'indicator_key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: indicator_key
+
+	column 'value'
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: value
+
+	partition fact_rates_daily = entity
+		mode: directLake
+		source
+			entityName: fact_rates_daily
+			schemaName: gold
+			expressionSource: DatabaseQuery
+

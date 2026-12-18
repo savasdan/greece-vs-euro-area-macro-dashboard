@@ -1,0 +1,16 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.7.0/schema.json",
+  "name": "overview_tile1",
+  "position": {
+    "x": 24.0,
+    "y": 92,
+    "z": 500,
+    "width": 236.8,
+    "height": 236,
+    "tabOrder": 500
+  },
+  "visualGroup": {
+    "displayName": "Inflation (%)",
+    "groupMode": "ScaleMode"
+  }
+}

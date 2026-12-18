@@ -1,0 +1,32 @@
+table load_log
+	isHidden
+
+	column 'run_at'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: run_at
+
+	column 'step'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: step
+
+	column 'rows_loaded'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: none
+		sourceColumn: rows_loaded
+
+	column 'message'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: message
+
+	partition load_log = entity
+		mode: directLake
+		source
+			entityName: load_log
+			schemaName: gold
+			expressionSource: DatabaseQuery
+

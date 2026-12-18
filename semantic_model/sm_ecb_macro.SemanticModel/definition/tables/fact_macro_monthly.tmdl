@@ -1,0 +1,265 @@
+table fact_macro_monthly
+
+	/// Value of the selected indicator. One row per month, country and indicator, so at month level it is the published value; above month level it is the average.
+	measure 'Monthly Value' = AVERAGE(fact_macro_monthly[value])
+		displayFolder: Monthly
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Monthly Value GR' = CALCULATE([Monthly Value], dim_country[country_code] = "GR")
+		displayFolder: Monthly
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Monthly Value EA' = CALCULATE([Monthly Value], dim_country[country_code] = "EA")
+		displayFolder: Monthly
+
+		formatStringDefinition = [Value Format]
+
+	/// Greece minus euro area, in the unit of the indicator (pp for rates).
+	measure 'Monthly GR vs EA' =
+			VAR gr = [Monthly Value GR]
+			VAR ea = [Monthly Value EA]
+			RETURN IF(NOT ISBLANK(gr) && NOT ISBLANK(ea), gr - ea)
+		displayFolder: Monthly
+
+		formatStringDefinition = [Gap Format]
+
+	/// Change against the same month a year earlier, in the unit of the indicator.
+	measure 'Monthly Change 12M' =
+			VAR cur = [Monthly Value]
+			VAR prev = CALCULATE([Monthly Value], SAMEPERIODLASTYEAR(dim_date[date]))
+			RETURN IF(NOT ISBLANK(cur) && NOT ISBLANK(prev), cur - prev)
+		displayFolder: Monthly
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Latest Month' =
+			VAR d = CALCULATE(MAX(fact_macro_monthly[month_date]))
+			RETURN IF(NOT ISBLANK(d), FORMAT(d, "mmm yyyy"))
+		displayFolder: Monthly\Latest
+	/// Value in the latest month with data inside the current filters (for KPI cards).
+	measure 'Latest Monthly Value' =
+			VAR d = CALCULATE(MAX(fact_macro_monthly[month_date]))
+			RETURN CALCULATE([Monthly Value], REMOVEFILTERS(dim_date), fact_macro_monthly[month_date] = d)
+		displayFolder: Monthly\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Monthly Value GR' = CALCULATE([Latest Monthly Value], dim_country[country_code] = "GR")
+		displayFolder: Monthly\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Monthly Value EA' = CALCULATE([Latest Monthly Value], dim_country[country_code] = "EA")
+		displayFolder: Monthly\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest GR vs EA' =
+			VAR gr = [Latest Monthly Value GR]
+			VAR ea = [Latest Monthly Value EA]
+			RETURN IF(NOT ISBLANK(gr) && NOT ISBLANK(ea), gr - ea)
+		displayFolder: Monthly\Latest
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Latest Monthly Change 12M' =
+			VAR d = CALCULATE(MAX(fact_macro_monthly[month_date]))
+			VAR cur = CALCULATE([Monthly Value], REMOVEFILTERS(dim_date), fact_macro_monthly[month_date] = d)
+			VAR prev = CALCULATE([Monthly Value], REMOVEFILTERS(dim_date), fact_macro_monthly[month_date] = EDATE(d, -12))
+			RETURN IF(NOT ISBLANK(cur) && NOT ISBLANK(prev), cur - prev)
+		displayFolder: Monthly\Latest
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Selected Indicator' = SELECTEDVALUE(dim_indicator[indicator_name], "Select one indicator")
+		displayFolder: Info
+	measure 'Selected Unit' = SELECTEDVALUE(dim_indicator[unit])
+		displayFolder: Info
+	/// When gold.usp_load_gold last ran (UTC).
+	measure 'Last Gold Load' = MAX(load_log[run_at])
+		formatString: yyyy-mm-dd hh:nn
+		displayFolder: Info
+	/// Value of the country picked in dim_compare_country (euro area when nothing is picked).
+	measure 'Monthly Value Compare' =
+			VAR c = [Compare Country Code]
+			RETURN CALCULATE([Monthly Value], TREATAS({c}, dim_country[country_code]))
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	/// For charts with dim_country[country_name] in the legend: shows only Greece and the country picked in the slicer.
+	measure 'Monthly Value GR + Compare' =
+			VAR s = SELECTEDVALUE(dim_country[country_code])
+			VAR c = [Compare Country Code]
+			RETURN IF(s = "GR" || s = c, [Monthly Value])
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	/// For charts with dim_country[country_name] in the legend: shows only Greece and the country picked in the slicer.
+	measure 'Latest Monthly Value GR + Compare' =
+			VAR s = SELECTEDVALUE(dim_country[country_code])
+			VAR c = [Compare Country Code]
+			RETURN IF(s = "GR" || s = c, [Latest Monthly Value], IF(ISBLANK(s), [Latest Monthly Value GR]))
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Monthly Value GR + Compare 24M' =
+			VAR maxd = CALCULATE(MAX(fact_macro_monthly[month_date]), REMOVEFILTERS(dim_date), REMOVEFILTERS(dim_country))
+			RETURN IF(MAX(dim_date[date]) > EDATE(maxd, -24), [Monthly Value GR + Compare])
+		displayFolder: Sparkline
+
+		formatStringDefinition = [Value Format]
+
+	/// For the 10-year bond chart: the five fixed countries plus the country picked in the slicer.
+	measure 'Monthly Value Bond Peers + Compare' =
+			VAR s = SELECTEDVALUE(dim_country[country_code])
+			RETURN IF(s IN {"GR", "DE", "IT", "ES", "PT"} || s = [Compare Country Code], [Monthly Value])
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	/// Subtitle of the 10-year bond chart.
+	measure 'Bond Chart Label' =
+			VAR n = [Compare Country Name]
+			RETURN SWITCH(TRUE(),
+				ISBLANK([Latest Monthly Value Compare]), "No 10-year bond data for " & n & ". Pick a euro area country to add its line.",
+				[Compare Country Code] IN {"DE", "IT", "ES", "PT"}, n & " is always shown in this chart",
+				"Selected country: " & n)
+		displayFolder: Compare
+	/// Greece minus the comparison country, blank if either side is missing.
+	measure 'Monthly GR vs Compare' =
+			VAR gr = [Monthly Value GR]
+			VAR cmp = [Monthly Value Compare]
+			RETURN IF(NOT ISBLANK(gr) && NOT ISBLANK(cmp), gr - cmp)
+		displayFolder: Compare
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Latest Monthly Value Compare' =
+			VAR c = [Compare Country Code]
+			RETURN CALCULATE([Latest Monthly Value], TREATAS({c}, dim_country[country_code]))
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest GR vs Compare' =
+			VAR gr = [Latest Monthly Value GR]
+			VAR cmp = [Latest Monthly Value Compare]
+			RETURN IF(NOT ISBLANK(gr) && NOT ISBLANK(cmp), gr - cmp)
+		displayFolder: Compare
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Latest Monthly Change 12M GR' = CALCULATE([Latest Monthly Change 12M], dim_country[country_code] = "GR")
+		displayFolder: Compare
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Latest Monthly Change 12M Compare' =
+			VAR c = [Compare Country Code]
+			RETURN CALCULATE([Latest Monthly Change 12M], TREATAS({c}, dim_country[country_code]))
+		displayFolder: Compare
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Latest Month GR' = CALCULATE([Latest Month], dim_country[country_code] = "GR")
+		displayFolder: Compare
+	measure 'Latest Month Compare' =
+			VAR c = [Compare Country Code]
+			RETURN CALCULATE([Latest Month], TREATAS({c}, dim_country[country_code]))
+		displayFolder: Compare
+	/// Bar colour: Greece blue, every other country grey.
+	measure 'Highlight Color GR' = IF(SELECTEDVALUE(dim_country[country_code]) = "GR", "#0D5EAF", "#B8BEC6")
+		displayFolder: Compare
+	measure 'Monthly Value GR 24M' =
+			VAR maxd = CALCULATE(MAX(fact_macro_monthly[month_date]), REMOVEFILTERS(dim_date))
+			RETURN IF(MAX(dim_date[date]) > EDATE(maxd, -24), [Monthly Value GR])
+		displayFolder: Sparkline
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Monthly Value Compare 24M' =
+			VAR maxd = CALCULATE(MAX(fact_macro_monthly[month_date]), REMOVEFILTERS(dim_date))
+			RETURN IF(MAX(dim_date[date]) > EDATE(maxd, -24), [Monthly Value Compare])
+		displayFolder: Sparkline
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Monthly Value EA 24M' =
+			VAR maxd = CALCULATE(MAX(fact_macro_monthly[month_date]), REMOVEFILTERS(dim_date))
+			RETURN IF(MAX(dim_date[date]) > EDATE(maxd, -24), [Monthly Value EA])
+		displayFolder: Sparkline
+
+		formatStringDefinition = [Value Format]
+
+	/// Display format of the value measures, from the unit of the selected indicator. Values are already percentages, so % is only appended.
+	measure 'Value Format' =
+			SWITCH(SELECTEDVALUE(dim_indicator[unit]),
+				"%", "#,0.00\%",
+				"% of GDP", "#,0.0\%",
+				"pp", "#,0.00 ""pp""",
+				"bps", "#,0 ""bps""",
+				"#,0.00")
+		isHidden
+		displayFolder: Formats
+	/// Same for differences: the difference of two percentages is in percentage points (pp).
+	measure 'Gap Format' =
+			SWITCH(SELECTEDVALUE(dim_indicator[unit]),
+				"%", "#,0.00 ""pp""",
+				"% of GDP", "#,0.0 ""pp""",
+				"pp", "#,0.00 ""pp""",
+				"bps", "#,0 ""bps""",
+				"#,0.00")
+		isHidden
+		displayFolder: Formats
+	measure 'Data Loaded Label' = "Data loaded (UTC): " & FORMAT([Last Gold Load], "d mmm yyyy, hh:nn")
+		displayFolder: Info
+	/// For KPI cards: shows n/a when the comparison country has no data for the indicator.
+	measure 'Latest Monthly Compare Text' =
+			VAR x = [Latest Monthly Value Compare]
+			RETURN IF(ISBLANK(x), "n/a", FORMAT(x, IF(LEFT(SELECTEDVALUE(dim_indicator[unit]), 1) = "%", "#,0.0\%", "#,0.0")))
+		displayFolder: Compare
+
+	column 'month_date'
+		dataType: dateTime
+		isHidden
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: month_date
+
+	column 'date_key'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column 'country_code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: country_code
+
+	column 'indicator_key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: indicator_key
+
+	column 'value'
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: value
+
+	partition fact_macro_monthly = entity
+		mode: directLake
+		source
+			entityName: fact_macro_monthly
+			schemaName: gold
+			expressionSource: DatabaseQuery
+

@@ -1,0 +1,54 @@
+table dim_indicator
+
+	column 'indicator_key'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: indicator_key
+
+	column 'indicator_code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: indicator_code
+
+	column 'sub_item'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: sub_item
+
+	column 'indicator_name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: indicator_name
+
+	column 'unit'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: unit
+
+	column 'category'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category
+
+	column 'native_frequency'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: native_frequency
+
+	column 'higher_is_better'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: higher_is_better
+
+	column 'is_derived'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_derived
+
+	partition dim_indicator = entity
+		mode: directLake
+		source
+			entityName: dim_indicator
+			schemaName: gold
+			expressionSource: DatabaseQuery
+

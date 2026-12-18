@@ -1,0 +1,109 @@
+table fact_macro_annual
+
+	measure 'Annual Value' = AVERAGE(fact_macro_annual[value])
+		displayFolder: Annual
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Annual Value GR' = CALCULATE([Annual Value], dim_country[country_code] = "GR")
+		displayFolder: Annual
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Annual Value EA' = CALCULATE([Annual Value], dim_country[country_code] = "EA")
+		displayFolder: Annual
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Annual GR vs EA' =
+			VAR gr = [Annual Value GR]
+			VAR ea = [Annual Value EA]
+			RETURN IF(NOT ISBLANK(gr) && NOT ISBLANK(ea), gr - ea)
+		displayFolder: Annual
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Latest Annual Period' =
+			VAR d = CALCULATE(MAX(fact_macro_annual[year_date]))
+			RETURN IF(NOT ISBLANK(d), FORMAT(d, "yyyy"))
+		displayFolder: Annual\Latest
+	measure 'Latest Annual Value' =
+			VAR d = CALCULATE(MAX(fact_macro_annual[year_date]))
+			RETURN CALCULATE([Annual Value], REMOVEFILTERS(dim_date), fact_macro_annual[year_date] = d)
+		displayFolder: Annual\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Annual Value GR' = CALCULATE([Latest Annual Value], dim_country[country_code] = "GR")
+		displayFolder: Annual\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Annual Value EA' = CALCULATE([Latest Annual Value], dim_country[country_code] = "EA")
+		displayFolder: Annual\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Annual Value Compare' =
+			VAR c = [Compare Country Code]
+			RETURN CALCULATE([Annual Value], TREATAS({c}, dim_country[country_code]))
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	/// For charts with dim_country[country_name] in the legend: shows only Greece and the country picked in the slicer.
+	measure 'Annual Value GR + Compare' =
+			VAR s = SELECTEDVALUE(dim_country[country_code])
+			VAR c = [Compare Country Code]
+			RETURN IF(s = "GR" || s = c, [Annual Value])
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Annual Value Compare' =
+			VAR c = [Compare Country Code]
+			RETURN CALCULATE([Latest Annual Value], TREATAS({c}, dim_country[country_code]))
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+
+	column 'year_date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: year_date
+
+	column 'date_key'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column 'country_code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: country_code
+
+	column 'indicator_key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: indicator_key
+
+	column 'value'
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: value
+
+	partition fact_macro_annual = entity
+		mode: directLake
+		source
+			entityName: fact_macro_annual
+			schemaName: gold
+			expressionSource: DatabaseQuery
+

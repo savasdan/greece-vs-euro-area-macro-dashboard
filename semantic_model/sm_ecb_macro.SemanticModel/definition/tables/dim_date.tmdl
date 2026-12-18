@@ -1,0 +1,72 @@
+table dim_date
+	dataCategory: Time
+
+	column 'date'
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: date
+
+	column 'date_key'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column 'year'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: year
+
+	column 'quarter'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: quarter
+
+	column 'month'
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: month
+
+	column 'month_name'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: 'month'
+
+	column 'year_month'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: year_month
+
+	column 'year_quarter'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: year_quarter
+
+	column 'is_month_end'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_month_end
+
+	column 'is_quarter_end'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_quarter_end
+
+	column 'is_year_end'
+		dataType: boolean
+		summarizeBy: none
+		sourceColumn: is_year_end
+
+	partition dim_date = entity
+		mode: directLake
+		source
+			entityName: dim_date
+			schemaName: gold
+			expressionSource: DatabaseQuery
+

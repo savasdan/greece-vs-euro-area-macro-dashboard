@@ -1,0 +1,48 @@
+relationship monthly_date
+	fromColumn: fact_macro_monthly.date_key
+	toColumn: dim_date.date_key
+
+relationship monthly_country
+	fromColumn: fact_macro_monthly.country_code
+	toColumn: dim_country.country_code
+
+relationship monthly_indicator
+	fromColumn: fact_macro_monthly.indicator_key
+	toColumn: dim_indicator.indicator_key
+
+relationship quarterly_date
+	fromColumn: fact_macro_quarterly.date_key
+	toColumn: dim_date.date_key
+
+relationship quarterly_country
+	fromColumn: fact_macro_quarterly.country_code
+	toColumn: dim_country.country_code
+
+relationship quarterly_indicator
+	fromColumn: fact_macro_quarterly.indicator_key
+	toColumn: dim_indicator.indicator_key
+
+relationship annual_date
+	fromColumn: fact_macro_annual.date_key
+	toColumn: dim_date.date_key
+
+relationship annual_country
+	fromColumn: fact_macro_annual.country_code
+	toColumn: dim_country.country_code
+
+relationship annual_indicator
+	fromColumn: fact_macro_annual.indicator_key
+	toColumn: dim_indicator.indicator_key
+
+relationship daily_date
+	fromColumn: fact_rates_daily.date_key
+	toColumn: dim_date.date_key
+
+relationship daily_country
+	fromColumn: fact_rates_daily.country_code
+	toColumn: dim_country.country_code
+
+relationship daily_indicator
+	fromColumn: fact_rates_daily.indicator_key
+	toColumn: dim_indicator.indicator_key
+

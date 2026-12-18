@@ -1,0 +1,141 @@
+table fact_macro_quarterly
+
+	measure 'Quarterly Value' = AVERAGE(fact_macro_quarterly[value])
+		displayFolder: Quarterly
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Quarterly Value GR' = CALCULATE([Quarterly Value], dim_country[country_code] = "GR")
+		displayFolder: Quarterly
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Quarterly Value EA' = CALCULATE([Quarterly Value], dim_country[country_code] = "EA")
+		displayFolder: Quarterly
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Quarterly GR vs EA' =
+			VAR gr = [Quarterly Value GR]
+			VAR ea = [Quarterly Value EA]
+			RETURN IF(NOT ISBLANK(gr) && NOT ISBLANK(ea), gr - ea)
+		displayFolder: Quarterly
+
+		formatStringDefinition = [Gap Format]
+
+	measure 'Latest Quarterly Period' =
+			VAR d = CALCULATE(MAX(fact_macro_quarterly[quarter_date]))
+			RETURN IF(NOT ISBLANK(d), "Q" & QUARTER(d) & " " & YEAR(d))
+		displayFolder: Quarterly\Latest
+	measure 'Latest Quarterly Value' =
+			VAR d = CALCULATE(MAX(fact_macro_quarterly[quarter_date]))
+			RETURN CALCULATE([Quarterly Value], REMOVEFILTERS(dim_date), fact_macro_quarterly[quarter_date] = d)
+		displayFolder: Quarterly\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Quarterly Value GR' = CALCULATE([Latest Quarterly Value], dim_country[country_code] = "GR")
+		displayFolder: Quarterly\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Quarterly Value EA' = CALCULATE([Latest Quarterly Value], dim_country[country_code] = "EA")
+		displayFolder: Quarterly\Latest
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Quarterly Value Compare' =
+			VAR c = [Compare Country Code]
+			RETURN CALCULATE([Quarterly Value], TREATAS({c}, dim_country[country_code]))
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	/// For charts with dim_country[country_name] in the legend: shows only Greece and the country picked in the slicer.
+	measure 'Quarterly Value GR + Compare' =
+			VAR s = SELECTEDVALUE(dim_country[country_code])
+			VAR c = [Compare Country Code]
+			RETURN IF(s = "GR" || s = c, [Quarterly Value])
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Quarterly Value GR + Compare 24M' =
+			VAR maxd = CALCULATE(MAX(fact_macro_quarterly[quarter_date]), REMOVEFILTERS(dim_date), REMOVEFILTERS(dim_country))
+			RETURN IF(MAX(dim_date[date]) > EDATE(maxd, -24), [Quarterly Value GR + Compare])
+		displayFolder: Sparkline
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Quarterly Value Compare' =
+			VAR c = [Compare Country Code]
+			RETURN CALCULATE([Latest Quarterly Value], TREATAS({c}, dim_country[country_code]))
+		displayFolder: Compare
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Latest Quarterly Period GR' = CALCULATE([Latest Quarterly Period], dim_country[country_code] = "GR")
+		displayFolder: Compare
+	measure 'Latest Quarterly Period Compare' =
+			VAR c = [Compare Country Code]
+			RETURN CALCULATE([Latest Quarterly Period], TREATAS({c}, dim_country[country_code]))
+		displayFolder: Compare
+	measure 'Quarterly Value GR 24M' =
+			VAR maxd = CALCULATE(MAX(fact_macro_quarterly[quarter_date]), REMOVEFILTERS(dim_date))
+			RETURN IF(MAX(dim_date[date]) > EDATE(maxd, -24), [Quarterly Value GR])
+		displayFolder: Sparkline
+
+		formatStringDefinition = [Value Format]
+
+	measure 'Quarterly Value Compare 24M' =
+			VAR maxd = CALCULATE(MAX(fact_macro_quarterly[quarter_date]), REMOVEFILTERS(dim_date))
+			RETURN IF(MAX(dim_date[date]) > EDATE(maxd, -24), [Quarterly Value Compare])
+		displayFolder: Sparkline
+
+		formatStringDefinition = [Value Format]
+
+	/// For KPI cards: shows n/a when the comparison country has no data for the indicator.
+	measure 'Latest Quarterly Compare Text' =
+			VAR x = [Latest Quarterly Value Compare]
+			RETURN IF(ISBLANK(x), "n/a", FORMAT(x, IF(LEFT(SELECTEDVALUE(dim_indicator[unit]), 1) = "%", "#,0.0\%", "#,0.0")))
+		displayFolder: Compare
+
+	column 'quarter_date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: quarter_date
+
+	column 'date_key'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: date_key
+
+	column 'country_code'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: country_code
+
+	column 'indicator_key'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: indicator_key
+
+	column 'value'
+		dataType: double
+		isHidden
+		formatString: #,0.00
+		summarizeBy: none
+		sourceColumn: value
+
+	partition fact_macro_quarterly = entity
+		mode: directLake
+		source
+			entityName: fact_macro_quarterly
+			schemaName: gold
+			expressionSource: DatabaseQuery
+
